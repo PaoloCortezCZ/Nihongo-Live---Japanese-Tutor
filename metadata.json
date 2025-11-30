@@ -1,0 +1,7 @@
+{
+  "name": "Nihongo Live - Japanese Tutor",
+  "description": "A real-time conversational Japanese tutor for travelers powered by Gemini Live API. Practice essential topics like ordering food, numbers, and greetings with a friendly AI companion.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

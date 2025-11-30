@@ -18,3 +18,10 @@ export interface AudioVisualizerState {
   volume: number; // 0 to 1
   isActive: boolean;
 }
+
+export interface LessonProgress {
+  [lessonId: string]: {
+    isCompleted: boolean;
+    timeSpentSeconds: number;
+  };
+}

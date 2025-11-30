@@ -26,77 +26,54 @@ export const TOPICS: Topic[] = [
     id: 'intro',
     title: 'Lesson 1: Greetings',
     icon: 'hand',
-    description: 'Saying hello and excuse me.',
+    description: 'Hello, Excuse me, and I understand.',
     promptContext: `
-      Lesson Focus:
-      1. "Sumimasen" (Excuse me / I'm sorry). This is very versatile.
-      2. "Eigo ga wakarimasu ka?" (Do you understand English?).
-      3. "Konnichiwa" (Hello).
-      
-      Start by asking the user if they are ready to start Lesson 1.
-      Scenario: You are trying to get someone's attention on the street.
+      Lesson Focus: "Sumimasen" (Excuse me), "Konnichiwa" (Hello), "Wakarimasu" (I understand).
+      Scenario: Meeting someone on the street.
     `,
     color: 'bg-rose-100 text-rose-700 border-rose-200 hover:bg-rose-200',
   },
   {
-    id: 'restaurant',
-    title: 'Lesson 2: Ordering Food',
+    id: 'restaurant_basics',
+    title: 'Lesson 2: Ordering Basics',
     icon: 'utensils',
     description: 'Ordering water and beer.',
     promptContext: `
-      Lesson Focus:
-      1. "Mizu" (Water) and "Biiru" (Beer).
-      2. "~ o kudasai" (Please give me ~).
-      3. Combine them: "Mizu o kudasai".
-      
-      Practice asking for different items.
-      Start by explaining we are going to learn how to order drinks.
+      Lesson Focus: "Mizu" (Water), "Biiru" (Beer), "~ o kudasai" (Please give me ~).
+      Scenario: Sitting down at an Izakaya.
     `,
     color: 'bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-200',
   },
   {
-    id: 'numbers',
+    id: 'numbers_prices',
     title: 'Lesson 3: Numbers & Prices',
     icon: 'hash',
-    description: 'Counting 1-10 and basic prices.',
+    description: 'Counting 1-10 and asking "How much?".',
     promptContext: `
-      Lesson Focus:
-      1. Numbers 1 through 10 (Ichi, Ni, San...).
-      2. "En" (Yen).
-      3. Asking "Ikura desu ka?" (How much is it?).
-      
-      Drill the numbers randomly. Ask "How do you say 'five'?"
+      Lesson Focus: Numbers 1-10, "En" (Yen), "Ikura desu ka?" (How much?).
+      Scenario: Buying a souvenir.
     `,
     color: 'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200',
   },
   {
-    id: 'calendar',
+    id: 'days',
     title: 'Lesson 4: Days of the Week',
     icon: 'calendar',
-    description: 'Today, tomorrow, and days.',
+    description: 'Today, tomorrow, and scheduling.',
     promptContext: `
-      Lesson Focus:
-      1. "Kyou" (Today) and "Ashita" (Tomorrow).
-      2. "Nichiyoubi" (Sunday) - Explain that 'bi' means day.
-      3. "Getsuyoubi" (Monday).
-      
-      Ask "If today is Sunday, what is tomorrow?" (in English, asking for Japanese answer).
+      Lesson Focus: "Kyou" (Today), "Ashita" (Tomorrow), "Itsu" (When?).
+      Scenario: Making plans for tomorrow.
     `,
     color: 'bg-purple-100 text-purple-700 border-purple-200 hover:bg-purple-200',
   },
   {
-    id: 'directions',
+    id: 'locations',
     title: 'Lesson 5: Where is it?',
     icon: 'map-pin',
-    description: 'Asking for the station or toilet.',
+    description: 'Finding the station and toilet.',
     promptContext: `
-      Lesson Focus:
-      1. "Doko" (Where).
-      2. "Eki" (Station).
-      3. "Toire" (Toilet).
-      4. Pattern: "[Place] wa doko desu ka?"
-      
-      Scenario: You are lost and need to find the train station.
+      Lesson Focus: "Doko" (Where), "Eki" (Station), "Toire" (Toilet).
+      Scenario: Lost in the city.
     `,
     color: 'bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-200',
   },
@@ -104,15 +81,165 @@ export const TOPICS: Topic[] = [
     id: 'weather',
     title: 'Lesson 6: Weather',
     icon: 'cloud-sun',
-    description: 'Hot, cold, and rain.',
+    description: 'Hot, cold, and rain talk.',
     promptContext: `
-      Lesson Focus:
-      1. "Atsui" (Hot).
-      2. "Samui" (Cold).
-      3. "Ii tenki desu ne" (It's good weather, isn't it?).
-      
-      Make small talk about the weather.
+      Lesson Focus: "Atsui" (Hot), "Samui" (Cold), "Ame" (Rain).
+      Scenario: Small talk with a taxi driver.
     `,
     color: 'bg-sky-100 text-sky-700 border-sky-200 hover:bg-sky-200',
+  },
+  {
+    id: 'self_intro',
+    title: 'Lesson 7: Introduction',
+    icon: 'user',
+    description: 'My name is... Nice to meet you.',
+    promptContext: `
+      Lesson Focus: "Watashi no namae wa ~ desu" (My name is ~), "Yoroshiku" (Nice to meet you).
+      Scenario: Introducing yourself to a host.
+    `,
+    color: 'bg-indigo-100 text-indigo-700 border-indigo-200 hover:bg-indigo-200',
+  },
+  {
+    id: 'time',
+    title: 'Lesson 8: Time',
+    icon: 'clock',
+    description: 'What time is it now?',
+    promptContext: `
+      Lesson Focus: "Ima" (Now), "Nan-ji" (What time), "~ji desu" (It is ~ o'clock).
+      Scenario: Checking the time for a train.
+    `,
+    color: 'bg-yellow-100 text-yellow-700 border-yellow-200 hover:bg-yellow-200',
+  },
+  {
+    id: 'taxi',
+    title: 'Lesson 9: Taking a Taxi',
+    icon: 'car',
+    description: 'To the hotel, please.',
+    promptContext: `
+      Lesson Focus: "Made" (To/Until), "Hoteru made onegaishimasu" (To the hotel please).
+      Scenario: Giving directions to a driver.
+    `,
+    color: 'bg-zinc-100 text-zinc-700 border-zinc-200 hover:bg-zinc-200',
+  },
+  {
+    id: 'shopping',
+    title: 'Lesson 10: Shopping',
+    icon: 'shopping-bag',
+    description: 'This one, that one, expensive.',
+    promptContext: `
+      Lesson Focus: "Kore" (This one), "Sore" (That one), "Takai" (Expensive).
+      Scenario: Choosing items in a store.
+    `,
+    color: 'bg-pink-100 text-pink-700 border-pink-200 hover:bg-pink-200',
+  },
+  {
+    id: 'restaurant_adv',
+    title: 'Lesson 11: Restaurant II',
+    icon: 'coffee',
+    description: 'Menu, delicious, cheers.',
+    promptContext: `
+      Lesson Focus: "Menyuu" (Menu), "Oishii" (Delicious), "Kanpai" (Cheers).
+      Scenario: Having dinner with friends.
+    `,
+    color: 'bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-200',
+  },
+  {
+    id: 'convenience_store',
+    title: 'Lesson 12: Konbini',
+    icon: 'store',
+    description: 'Bento, chopsticks, bag.',
+    promptContext: `
+      Lesson Focus: "Obento" (Lunch box), "Ohashi" (Chopsticks), "Fukuro" (Bag).
+      Scenario: Buying lunch at 7-Eleven.
+    `,
+    color: 'bg-green-100 text-green-700 border-green-200 hover:bg-green-200',
+  },
+  {
+    id: 'train_tickets',
+    title: 'Lesson 13: Trains',
+    icon: 'train',
+    description: 'Buying tickets to Tokyo.',
+    promptContext: `
+      Lesson Focus: "Kippu" (Ticket), "~ made no kippu" (Ticket to ~).
+      Scenario: At the ticket machine.
+    `,
+    color: 'bg-teal-100 text-teal-700 border-teal-200 hover:bg-teal-200',
+  },
+  {
+    id: 'family',
+    title: 'Lesson 14: Family',
+    icon: 'users',
+    description: 'Mother, Father, Friend.',
+    promptContext: `
+      Lesson Focus: "Haha" (My mom), "Chichi" (My dad), "Tomodachi" (Friend).
+      Scenario: Showing a photo of your family.
+    `,
+    color: 'bg-cyan-100 text-cyan-700 border-cyan-200 hover:bg-cyan-200',
+  },
+  {
+    id: 'likes',
+    title: 'Lesson 15: Likes & Dislikes',
+    icon: 'heart',
+    description: 'I like sushi. I don\'t like natto.',
+    promptContext: `
+      Lesson Focus: "Suki" (Like), "Kirai" (Dislike/Hate).
+      Scenario: Discussing food preferences.
+    `,
+    color: 'bg-rose-100 text-rose-700 border-rose-200 hover:bg-rose-200',
+  },
+  {
+    id: 'hobbies',
+    title: 'Lesson 16: Hobbies',
+    icon: 'camera',
+    description: 'Movies, Music, Travel.',
+    promptContext: `
+      Lesson Focus: "Shumi" (Hobby), "Eiga" (Movies), "Ryokou" (Travel).
+      Scenario: Getting to know someone.
+    `,
+    color: 'bg-violet-100 text-violet-700 border-violet-200 hover:bg-violet-200',
+  },
+  {
+    id: 'asking_help',
+    title: 'Lesson 17: Asking Help',
+    icon: 'help-circle',
+    description: 'Can you help me? Slowly please.',
+    promptContext: `
+      Lesson Focus: "Tetsudatte" (Help me), "Yukkuri" (Slowly).
+      Scenario: Asking a stranger for assistance.
+    `,
+    color: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200',
+  },
+  {
+    id: 'feelings',
+    title: 'Lesson 18: Feelings',
+    icon: 'smile',
+    description: 'Happy, Tired, Hungry.',
+    promptContext: `
+      Lesson Focus: "Ureshii" (Happy), "Tsukareta" (Tired), "Onaka suita" (Hungry).
+      Scenario: Expressing how you feel after a long day.
+    `,
+    color: 'bg-lime-100 text-lime-700 border-lime-200 hover:bg-lime-200',
+  },
+  {
+    id: 'hotel',
+    title: 'Lesson 19: Hotel Check-in',
+    icon: 'bed',
+    description: 'Check-in, Wifi, Breakfast.',
+    promptContext: `
+      Lesson Focus: "Chekku-in" (Check-in), "Choushoku" (Breakfast).
+      Scenario: Arriving at your hotel.
+    `,
+    color: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200',
+  },
+  {
+    id: 'farewell',
+    title: 'Lesson 20: Farewell',
+    icon: 'star',
+    description: 'See you later, Thank you.',
+    promptContext: `
+      Lesson Focus: "Mata ne" (See you), "Arigatou gozaimashita" (Thank you - past tense).
+      Scenario: Saying goodbye to new friends.
+    `,
+    color: 'bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200',
   },
 ];

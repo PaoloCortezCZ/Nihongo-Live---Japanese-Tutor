@@ -10,6 +10,8 @@ export function useLiveSession() {
   const [error, setError] = useState<string | null>(null);
   const [isReplaying, setIsReplaying] = useState(false);
   const [canReplay, setCanReplay] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const inputAudioContextRef = useRef<AudioContext | null>(null);
@@ -19,8 +21,15 @@ export function useLiveSession() {
   const activeSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const inputSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
-  const analyzerRef = useRef<AnalyserNode | null>(null);
+  
+  // Refs for state that needs to be accessed in loops/callbacks
+  const pausedRef = useRef(false);
+  
+  // Analyzers
+  const inputAnalyzerRef = useRef<AnalyserNode | null>(null);
+  const outputAnalyzerRef = useRef<AnalyserNode | null>(null);
   const analyzerIntervalRef = useRef<number | null>(null);
+  const timerIntervalRef = useRef<number | null>(null);
   
   // Buffers for replay functionality
   const currentTurnBuffersRef = useRef<AudioBuffer[]>([]);
@@ -49,21 +58,32 @@ export function useLiveSession() {
       streamRef.current = null;
     }
 
-    // Clear Analyzer
+    // Clear Intervals
     if (analyzerIntervalRef.current) {
       window.clearInterval(analyzerIntervalRef.current);
       analyzerIntervalRef.current = null;
+    }
+    if (timerIntervalRef.current) {
+      window.clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
     }
 
     // Reset refs
     processorRef.current = null;
     inputSourceRef.current = null;
+    inputAnalyzerRef.current = null;
+    outputAnalyzerRef.current = null;
     nextStartTimeRef.current = 0;
     sessionPromiseRef.current = null;
     currentTurnBuffersRef.current = [];
     lastTurnBuffersRef.current = [];
+    pausedRef.current = false;
+    
+    // Reset state
     setCanReplay(false);
     setIsReplaying(false);
+    setDuration(0);
+    setIsPaused(false);
   }, []);
 
   const disconnect = useCallback(() => {
@@ -84,11 +104,38 @@ export function useLiveSession() {
     setVisualizerData(new Array(7).fill(0));
   }, [cleanup]);
 
+  const togglePause = useCallback(async () => {
+    if (connectionState !== ConnectionState.CONNECTED) return;
+
+    if (pausedRef.current) {
+        // RESUME
+        if (audioContextRef.current?.state === 'suspended') {
+            await audioContextRef.current.resume();
+        }
+        if (inputAudioContextRef.current?.state === 'suspended') {
+            await inputAudioContextRef.current.resume();
+        }
+        pausedRef.current = false;
+        setIsPaused(false);
+    } else {
+        // PAUSE
+        if (audioContextRef.current) {
+            await audioContextRef.current.suspend();
+        }
+        if (inputAudioContextRef.current) {
+            await inputAudioContextRef.current.suspend();
+        }
+        pausedRef.current = true;
+        setIsPaused(true);
+    }
+  }, [connectionState]);
+
   const connect = useCallback(async (topicPromptContext: string) => {
     try {
       cleanup(); // Ensure clean slate
       setConnectionState(ConnectionState.CONNECTING);
       setError(null);
+      setDuration(0);
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -99,47 +146,86 @@ export function useLiveSession() {
       const outputCtx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
       audioContextRef.current = outputCtx;
 
-      // Input Pipeline setup
+      // Resume contexts just in case
+      await inputCtx.resume();
+      await outputCtx.resume();
+
+      // --- Setup Input Analysis (User Voice) ---
       const source = inputCtx.createMediaStreamSource(stream);
       inputSourceRef.current = source;
       
-      // Analyzer for visualizer
-      const analyzer = inputCtx.createAnalyser();
-      analyzer.fftSize = 64; // Small FFT size for fewer, punchier bars
-      analyzer.smoothingTimeConstant = 0.5;
-      source.connect(analyzer);
-      analyzerRef.current = analyzer;
-      
-      // Visualizer loop
-      analyzerIntervalRef.current = window.setInterval(() => {
-        if (analyzerRef.current && connectionState === ConnectionState.CONNECTED) {
-          const dataArray = new Uint8Array(analyzerRef.current.frequencyBinCount);
-          analyzerRef.current.getByteFrequencyData(dataArray);
-          
-          // Select 5-7 meaningful frequency bands for the wave
-          // Speech is mostly in the lower-mid range of these bins
-          const relevantData = [];
-          // Skip the first few bins (rumble) and take a few slices
-          // With fftSize 64, we have 32 bins.
-          const indices = [2, 4, 6, 8, 10, 14, 20];
-          for (const idx of indices) {
-             if (idx < dataArray.length) {
-                 relevantData.push(dataArray[idx] / 255);
-             } else {
-                 relevantData.push(0);
-             }
-          }
-          setVisualizerData(relevantData);
-        }
-      }, 80);
+      const inputAnalyzer = inputCtx.createAnalyser();
+      inputAnalyzer.fftSize = 64; 
+      inputAnalyzer.smoothingTimeConstant = 0.6;
+      source.connect(inputAnalyzer);
+      inputAnalyzerRef.current = inputAnalyzer;
 
-      // Script Processor for raw PCM extraction
+      // --- Setup Output Analysis (AI Voice) ---
+      // We create the analyzer here, and connect sources to it as they are created
+      const outputAnalyzer = outputCtx.createAnalyser();
+      outputAnalyzer.fftSize = 64;
+      outputAnalyzer.smoothingTimeConstant = 0.6;
+      outputAnalyzerRef.current = outputAnalyzer;
+      // Connect output analyzer to destination so we can hear it
+      outputAnalyzer.connect(outputCtx.destination);
+      
+      // --- Visualizer Loop ---
+      analyzerIntervalRef.current = window.setInterval(() => {
+        // Only run if we are connected or connecting
+        if (connectionState === ConnectionState.DISCONNECTED) return;
+        
+        // If paused, maybe show zeros or just static? Let's show low activity
+        if (pausedRef.current) {
+            setVisualizerData(new Array(7).fill(0.05)); // Flat line
+            return;
+        }
+
+        const combinedData = new Array(7).fill(0);
+        const indices = [2, 4, 6, 8, 10, 14, 20]; // Frequency bins to sample
+
+        // 1. Get Input Data
+        if (inputAnalyzerRef.current) {
+            const inputData = new Uint8Array(inputAnalyzerRef.current.frequencyBinCount);
+            inputAnalyzerRef.current.getByteFrequencyData(inputData);
+            for (let i = 0; i < indices.length; i++) {
+                const idx = indices[i];
+                if (idx < inputData.length) {
+                    combinedData[i] = Math.max(combinedData[i], inputData[idx] / 255);
+                }
+            }
+        }
+
+        // 2. Get Output Data
+        if (outputAnalyzerRef.current) {
+            const outputData = new Uint8Array(outputAnalyzerRef.current.frequencyBinCount);
+            outputAnalyzerRef.current.getByteFrequencyData(outputData);
+            for (let i = 0; i < indices.length; i++) {
+                const idx = indices[i];
+                if (idx < outputData.length) {
+                    // Mix output into combined data (using Max to show whichever is louder)
+                    combinedData[i] = Math.max(combinedData[i], outputData[idx] / 255);
+                }
+            }
+        }
+        
+        setVisualizerData(combinedData);
+      }, 50);
+
+      // --- Timer Loop ---
+      timerIntervalRef.current = window.setInterval(() => {
+         // Only increment if not paused
+         if (!pausedRef.current) {
+             setDuration(d => d + 1);
+         }
+      }, 1000);
+
+      // --- Input Processing ---
       const scriptProcessor = inputCtx.createScriptProcessor(4096, 1, 1);
       processorRef.current = scriptProcessor;
 
       scriptProcessor.onaudioprocess = (e) => {
-        // Don't send input while replaying to avoid feedback loops or interruptions
-        if (isReplaying) return;
+        // Don't send input while replaying OR PAUSED
+        if (isReplaying || pausedRef.current) return;
 
         const inputData = e.inputBuffer.getChannelData(0);
         const pcmBlob = createBlob(inputData);
@@ -189,10 +275,18 @@ export function useLiveSession() {
                 currentTurnBuffersRef.current.push(buffer);
 
                 // Schedule playback
+                // If paused, this will queue up and play when resumed because ctx.currentTime is frozen
                 nextStartTimeRef.current = Math.max(nextStartTimeRef.current, ctx.currentTime);
                 const sourceNode = ctx.createBufferSource();
                 sourceNode.buffer = buffer;
-                sourceNode.connect(ctx.destination);
+                
+                // Route through output analyzer to hear and see it
+                if (outputAnalyzerRef.current) {
+                    sourceNode.connect(outputAnalyzerRef.current);
+                    // Analyzer is already connected to destination
+                } else {
+                    sourceNode.connect(ctx.destination);
+                }
                 
                 sourceNode.addEventListener('ended', () => {
                     activeSourcesRef.current.delete(sourceNode);
@@ -203,13 +297,11 @@ export function useLiveSession() {
                 nextStartTimeRef.current += buffer.duration;
             }
             
-            // Handle turn completion to finalize the replay buffer
+            // Handle turn completion
             if (message.serverContent?.turnComplete) {
-                // Determine if we have audio to save
                 if (currentTurnBuffersRef.current.length > 0) {
                     lastTurnBuffersRef.current = [...currentTurnBuffersRef.current];
                     setCanReplay(true);
-                    // Clear current for the next turn
                     currentTurnBuffersRef.current = [];
                 }
             }
@@ -249,6 +341,11 @@ export function useLiveSession() {
   const replayLastResponse = useCallback(() => {
     if (isReplaying || lastTurnBuffersRef.current.length === 0 || !audioContextRef.current) return;
     
+    // Resume if paused to play this
+    if (pausedRef.current) {
+        togglePause();
+    }
+    
     setIsReplaying(true);
     const ctx = audioContextRef.current;
     
@@ -256,12 +353,18 @@ export function useLiveSession() {
     let startTime = ctx.currentTime;
     
     const buffers = lastTurnBuffersRef.current;
-    const totalDuration = buffers.reduce((acc, b) => acc + b.duration, 0);
 
     buffers.forEach((buffer, index) => {
        const source = ctx.createBufferSource();
        source.buffer = buffer;
-       source.connect(ctx.destination);
+       
+       // Route through analyzer for replay visualization too
+       if (outputAnalyzerRef.current) {
+           source.connect(outputAnalyzerRef.current);
+       } else {
+           source.connect(ctx.destination);
+       }
+
        source.start(startTime);
        startTime += buffer.duration;
        
@@ -272,7 +375,7 @@ export function useLiveSession() {
        }
     });
 
-  }, [isReplaying]);
+  }, [isReplaying, togglePause]);
 
   // Clean up on unmount
   useEffect(() => {
@@ -289,6 +392,9 @@ export function useLiveSession() {
     error,
     replayLastResponse,
     canReplay,
-    isReplaying
+    isReplaying,
+    duration,
+    isPaused,
+    togglePause
   };
 }

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useLiveSession } from './hooks/useLiveSession';
 import { TOPICS, SYSTEM_INSTRUCTION_BASE } from './constants';
@@ -6,8 +7,8 @@ import Visualizer from './components/Visualizer';
 import { 
   Mic, MicOff, Phone, PhoneOff, Globe, BookOpen, Utensils, Hash, Calendar, 
   CloudSun, MapPin, Hand, Info, Volume2, RotateCcw, Clock, Pause, Play, 
-  CheckCircle2, Circle, User, ShoppingBag, Coffee, Store, Train, Users, 
-  Heart, Camera, HelpCircle, Smile, Bed, Star, Car
+  CheckCircle, Circle, User, ShoppingBag, Coffee, Store, Train, Users, 
+  Heart, Camera, CircleHelp, Smile, Bed, Star, Car, Captions
 } from 'lucide-react';
 
 // Icon mapping helper
@@ -30,7 +31,7 @@ const getIcon = (iconName: string, className?: string) => {
     case 'users': return <Users {...props} />;
     case 'heart': return <Heart {...props} />;
     case 'camera': return <Camera {...props} />;
-    case 'help-circle': return <HelpCircle {...props} />;
+    case 'help-circle': return <CircleHelp {...props} />;
     case 'smile': return <Smile {...props} />;
     case 'bed': return <Bed {...props} />;
     case 'star': return <Star {...props} />;
@@ -62,7 +63,8 @@ const App: React.FC = () => {
     isReplaying,
     duration: sessionDuration,
     isPaused,
-    togglePause
+    togglePause,
+    currentCaption
   } = useLiveSession();
   
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null);
@@ -70,19 +72,23 @@ const App: React.FC = () => {
 
   // Load progress from local storage on mount
   useEffect(() => {
-    const saved = localStorage.getItem('nihongo_progress');
-    if (saved) {
-      try {
+    try {
+      const saved = localStorage.getItem('nihongo_progress');
+      if (saved) {
         setProgress(JSON.parse(saved));
-      } catch (e) {
-        console.error("Failed to load progress", e);
       }
+    } catch (e) {
+      console.error("Failed to load progress", e);
     }
   }, []);
 
   // Save progress whenever it changes
   useEffect(() => {
-    localStorage.setItem('nihongo_progress', JSON.stringify(progress));
+    try {
+      localStorage.setItem('nihongo_progress', JSON.stringify(progress));
+    } catch (e) {
+      console.error("Failed to save progress", e);
+    }
   }, [progress]);
 
   // Track time spent on the active topic
@@ -222,6 +228,20 @@ const App: React.FC = () => {
                             <Visualizer frequencies={visualizerData} isActive={!isPaused} />
                         </div>
                         
+                        {/* Caption Box */}
+                        <div className="min-h-[4rem] w-full max-w-lg px-6 py-4 bg-slate-100 rounded-xl border border-slate-200 text-slate-700 text-lg font-medium leading-relaxed transition-all">
+                             {currentCaption ? (
+                                 <span className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                     {currentCaption}
+                                 </span>
+                             ) : (
+                                 <div className="flex items-center justify-center gap-2 text-slate-400 text-sm italic h-full">
+                                    <Captions className="w-4 h-4" />
+                                    Waiting for tutor...
+                                 </div>
+                             )}
+                        </div>
+
                         <div className="flex items-center justify-center gap-3">
                            {/* Repeat Button */}
                            <button 
@@ -296,7 +316,7 @@ const App: React.FC = () => {
 
                       <div className="flex items-center gap-1" onClick={(e) => toggleLessonCompletion(e, topic.id)}>
                          {isCompleted ? (
-                             <CheckCircle2 className="w-6 h-6 text-green-500 fill-green-50 cursor-pointer hover:text-green-600" />
+                             <CheckCircle className="w-6 h-6 text-green-500 fill-green-50 cursor-pointer hover:text-green-600" />
                          ) : (
                              <Circle className="w-6 h-6 text-slate-300 cursor-pointer hover:text-slate-400" />
                          )}

@@ -1,6 +1,10 @@
-import { Blob } from '@google/genai';
 
-export function createBlob(data: Float32Array): Blob {
+export interface AudioBlob {
+  data: string;
+  mimeType: string;
+}
+
+export function createBlob(data: Float32Array): AudioBlob {
   const l = data.length;
   const int16 = new Int16Array(l);
   for (let i = 0; i < l; i++) {

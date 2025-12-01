@@ -12,6 +12,7 @@ export function useLiveSession() {
   const [canReplay, setCanReplay] = useState(false);
   const [duration, setDuration] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [currentCaption, setCurrentCaption] = useState<string>('');
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const inputAudioContextRef = useRef<AudioContext | null>(null);
@@ -24,6 +25,8 @@ export function useLiveSession() {
   
   // Refs for state that needs to be accessed in loops/callbacks
   const pausedRef = useRef(false);
+  const currentCaptionRef = useRef<string>('');
+  const isCaptionFinalRef = useRef<boolean>(false);
   
   // Analyzers
   const inputAnalyzerRef = useRef<AnalyserNode | null>(null);
@@ -78,12 +81,15 @@ export function useLiveSession() {
     currentTurnBuffersRef.current = [];
     lastTurnBuffersRef.current = [];
     pausedRef.current = false;
+    currentCaptionRef.current = '';
+    isCaptionFinalRef.current = false;
     
     // Reset state
     setCanReplay(false);
     setIsReplaying(false);
     setDuration(0);
     setIsPaused(false);
+    setCurrentCaption('');
   }, []);
 
   const disconnect = useCallback(() => {
@@ -253,6 +259,7 @@ export function useLiveSession() {
             voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Puck' } },
           },
           systemInstruction: fullSystemInstruction,
+          outputAudioTranscription: {}, // Enable captions
         },
         callbacks: {
           onopen: () => {
@@ -260,6 +267,21 @@ export function useLiveSession() {
             console.log("Live Session Opened");
           },
           onmessage: async (message: LiveServerMessage) => {
+            // Handle Captions (Transcription)
+            if (message.serverContent?.outputTranscription) {
+                const text = message.serverContent.outputTranscription.text;
+                if (text) {
+                    // If we previously finished a turn, start fresh for visual clarity on new chunks
+                    if (isCaptionFinalRef.current) {
+                        currentCaptionRef.current = "";
+                        isCaptionFinalRef.current = false;
+                    }
+                    currentCaptionRef.current += text;
+                    setCurrentCaption(currentCaptionRef.current);
+                }
+            }
+
+            // Handle Audio
             const base64Audio = message.serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
             
             if (base64Audio && audioContextRef.current) {
@@ -299,6 +321,7 @@ export function useLiveSession() {
             
             // Handle turn completion
             if (message.serverContent?.turnComplete) {
+                isCaptionFinalRef.current = true; // Mark caption as "complete" so next turn starts fresh
                 if (currentTurnBuffersRef.current.length > 0) {
                     lastTurnBuffersRef.current = [...currentTurnBuffersRef.current];
                     setCanReplay(true);
@@ -313,6 +336,8 @@ export function useLiveSession() {
                  activeSourcesRef.current.clear();
                  nextStartTimeRef.current = 0;
                  currentTurnBuffersRef.current = [];
+                 currentCaptionRef.current = ""; // Clear caption on interrupt
+                 setCurrentCaption("");
             }
           },
           onclose: () => {
@@ -395,6 +420,7 @@ export function useLiveSession() {
     isReplaying,
     duration,
     isPaused,
-    togglePause
+    togglePause,
+    currentCaption
   };
 }
